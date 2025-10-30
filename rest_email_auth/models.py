@@ -30,26 +30,17 @@ class EmailAddress(models.Model):
     """
     A user's email address.
     """
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-        verbose_name=_('created at'))
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_(
+        'created at'))
+    email = models.EmailField(max_length=255, unique=True, verbose_name=_(
+        'email'))
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.
+        CASCADE, related_name='email_addresses', related_query_name=
+        'email_address', verbose_name=_('user'))
+    is_verified = models.BooleanField(default=False, help_text=_(
+        'Boolean indicating if the user has verified ownership of the email address.'
+        ), verbose_name=_('is verified'))
 
-    email = models.EmailField(
-        max_length=255,
-        unique=True,
-        verbose_name=_('email'))
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='email_addresses',
-        related_query_name='email_address',
-        verbose_name=_('user'))
-
-    is_verified = models.BooleanField(
-        default=False,
-        help_text=_('Boolean indicating if the user has verified ownership of '
-                    'the email address.'),
-        verbose_name=_('is verified'))
 
     class Meta(object):
         verbose_name = _('email address')
@@ -70,14 +61,19 @@ class EmailAddress(models.Model):
         """
         Send a verification email for the email address.
         """
+        # Create a new confirmation object which generates a unique key
         confirmation = EmailConfirmation.objects.create(email=self)
+        
+        # Send the confirmation email
         confirmation.send()
 
     def send_duplicate_signup(self):
         """
         Send a notification about a duplicate signup.
         """
-        context = {}
+        context = {
+            'user': self.user,
+        }
         message = render_to_string(
             context=context,
             template_name='rest_email_auth/emails/duplicate-signup.txt')
@@ -86,9 +82,7 @@ class EmailAddress(models.Model):
             from_email=None,
             message=message,
             recipient_list=[self.email],
-            subject=_('Registration Attempt'))
-
-        logger.info('Sent duplicate signup notification to: %s', self.email)
+            subject=_('Duplicate Sign Up Attempt'))
 
 
 class EmailConfirmation(models.Model):
