@@ -73,6 +73,8 @@ class EmailAddress(models.Model):
         confirmation = EmailConfirmation.objects.create(email=self)
         confirmation.send()
 
+        logger.info('Sent confirmation email to: %s', self.email)
+
     def send_duplicate_signup(self):
         """
         Send a notification about a duplicate signup.
